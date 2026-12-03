@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# HandPlay AI
+data/raw/
+data/processed/
+saved_models/*.pt
+.ipynb_checkpoints/
