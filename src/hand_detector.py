@@ -11,6 +11,7 @@ class HandDetector:
         self.hands = self.mp_hands.Hands(
             static_image_mode=False,
             max_num_hands=max_hands,
+            model_complexity=0,          # modèle léger = plus rapide
             min_detection_confidence=detection_conf,
             min_tracking_confidence=tracking_conf,
         )
