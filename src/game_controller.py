@@ -3,23 +3,28 @@ import pydirectinput
 
 pydirectinput.PAUSE = 0
 
-# Geste -> touche maintenue enfoncée
+# --- Réglages ---
+JUMP_KEY = "space"
+JUMP_HOLD = 0.12         # durée où espace reste enfoncée
+JUMP_COOLDOWN = 0.6      # délai minimal entre deux sauts
+RELEASE_DELAY = 0.3      # délai avant d'arrêter la marche (absorbe les transitions)
+
 HOLD_KEYS = {
     "open_hand": "w",    # avancer
     "fist": "s",         # reculer
 }
-# Geste -> touche pressée une fois
-TAP_KEYS = {
-    "two_fingers": "space",   # sauter
-}
-TAP_COOLDOWN = 0.6
+JUMP_GESTURE = "two_fingers"
+STOP_GESTURE = "stop"
 
 
 class GameController:
     def __init__(self):
         self.held = None
-        self.last_tap = 0.0
+        self.lost_since = None
         self.shooting = False
+        self.jump_down = False
+        self.jump_start = 0.0
+        self.last_jump = 0.0
         self.enabled = False
 
     def toggle(self):
@@ -32,27 +37,58 @@ class GameController:
         if self.held:
             pydirectinput.keyUp(self.held)
             self.held = None
+        self.lost_since = None
         if self.shooting:
             pydirectinput.mouseUp(button="left")
             self.shooting = False
+        if self.jump_down:
+            pydirectinput.keyUp(JUMP_KEY)
+            self.jump_down = False
 
     def update(self, gesture):
         if not self.enabled:
             return
+        now = time.time()
 
-        wanted = HOLD_KEYS.get(gesture)
+        # --- Marche ---
+        if gesture in HOLD_KEYS:
+            wanted = HOLD_KEYS[gesture]
+            self.lost_since = None
+        elif gesture == JUMP_GESTURE:
+            wanted = self.held                  # on continue de marcher
+            self.lost_since = None
+        elif gesture == STOP_GESTURE:
+            wanted = None                       # arrêt immédiat
+        else:
+            # Transition, none, aim, shoot : arrêt après un court délai
+            if self.held:
+                if self.lost_since is None:
+                    self.lost_since = now
+                wanted = self.held if now - self.lost_since < RELEASE_DELAY else None
+            else:
+                wanted = None
+
         if wanted != self.held:
             if self.held:
                 pydirectinput.keyUp(self.held)
             if wanted:
                 pydirectinput.keyDown(wanted)
             self.held = wanted
+            self.lost_since = None
 
-        tap = TAP_KEYS.get(gesture)
-        if tap and time.time() - self.last_tap > TAP_COOLDOWN:
-            pydirectinput.press(tap)
-            self.last_tap = time.time()
+        # --- Saut : espace maintenue un court instant ---
+        if self.jump_down and now - self.jump_start >= JUMP_HOLD:
+            pydirectinput.keyUp(JUMP_KEY)
+            self.jump_down = False
 
+        if (gesture == JUMP_GESTURE and not self.jump_down
+                and now - self.last_jump >= JUMP_COOLDOWN):
+            pydirectinput.keyDown(JUMP_KEY)
+            self.jump_down = True
+            self.jump_start = now
+            self.last_jump = now
+
+        # --- Tir : clic gauche maintenu ---
         if gesture == "shoot" and not self.shooting:
             pydirectinput.mouseDown(button="left")
             self.shooting = True

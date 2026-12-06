@@ -6,11 +6,13 @@ from hand_detector import HandDetector, normalize_landmarks
 
 # Touche du clavier -> nom du geste
 GESTURES = {
-    0: "open_hand",    # avancer
-    1: "fist",         # reculer
-    2: "two_fingers",  # sauter
-    3: "shoot",        # tirer (index + pouce tendus)
-    4: "none",         # main au repos
+    0: "open_hand",
+    1: "fist",
+    2: "two_fingers",   
+    3: "shoot",
+    4: "none",
+    5: "aim",
+    6: "stop",          
 }
 
 # Usage : python collect_data.py [train|test]

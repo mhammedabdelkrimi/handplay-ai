@@ -60,9 +60,12 @@ def make_loader(X, y, shuffle):
 train_loader = make_loader(X_train, y_train, True)
 val_loader = make_loader(X_val, y_val, False)
 
-# 3. Modèle
+# 3. Modèle (poids de classes : corrige le déséquilibre de "aim")
 model = GestureMLP(input_size=63, num_classes=len(classes))
-criterion = nn.CrossEntropyLoss()
+counts = np.bincount(y_train, minlength=len(classes))
+weights = torch.tensor(len(y_train) / (len(classes) * counts),
+                       dtype=torch.float32)
+criterion = nn.CrossEntropyLoss(weight=weights)
 optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 
 
@@ -115,9 +118,10 @@ with torch.no_grad():
     preds = model(torch.from_numpy(X_test)).argmax(1).numpy()
 
 test_acc = (preds == y_test).mean()
-print(f"\n=== Résultats sur la session de TEST indépendante ===")
+print("\n=== Résultats sur la session de TEST indépendante ===")
 print(f"Précision test: {test_acc:.3f}\n")
-print(classification_report(y_test, preds, target_names=classes, digits=3))
+print(classification_report(y_test, preds, labels=range(len(classes)),
+                            target_names=classes, digits=3, zero_division=0))
 
 # 6. Sauvegarde des classes (utile pour le temps réel)
 with open(os.path.join(MODEL_DIR, "classes.json"), "w") as f:
